@@ -1,0 +1,24 @@
+### REQUIRED
+namespace: zaephor
+name: drivers
+version: 0.1.0
+readme: README.md
+authors:
+  - zaephor-org
+license:
+  - MIT
+tags:
+  - drivers
+  - hardware
+  - linux
+repository: https://github.com/zaephor-org/ansible-collection-drivers
+homepage: https://github.com/zaephor-org/ansible-collection-drivers
+
+### OPTIONAL
+documentation: https://github.com/zaephor-org/ansible-collection-drivers/tree/main/docs
+issues: https://github.com/zaephor-org/ansible-collection-drivers/issues
+build_ignore:
+  - .github
+  - tests
+  - docs
+dependencies: {}

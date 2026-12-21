@@ -1,0 +1,13 @@
+changelog_filename_version_depth: 0
+changelog_filename_template: CHANGELOG
+changes_format: combined
+keep_fragments: false
+mention_ancestor: true
+new_plugin_after: true
+output_formats:
+  - rst
+release_branches:
+  main:
+    name: main
+title: zaephor.drivers
+trivial: false

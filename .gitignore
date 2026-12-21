@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# Collection build artifacts
+*.tar.gz
+
+# antsibull-changelog cache
+changelogs/.cache/
+
+# Editors and OS
+.DS_Store
