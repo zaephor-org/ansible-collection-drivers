@@ -1,0 +1,23 @@
+---
+# Integration smoke for zaephor.drivers. Only idempotent tasks: the harness
+# applies the playbook twice and the second application must change nothing.
+- name: Exercise the collection's smoke surface
+  hosts: all
+  # The smoke writes below the home of the user the tasks run as. A fixed
+  # shared path such as /tmp/<name> can be pre-created by another local user,
+  # who would then control what the tasks write into.
+  gather_facts: true
+  vars:
+    smoke_dir: "{{ ansible_facts['user_dir'] }}/.cache/zaephor-drivers-smoke"
+  tasks:
+    - name: Ensure the smoke directory exists
+      ansible.builtin.file:
+        path: "{{ smoke_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Ensure the smoke marker file carries its content
+      ansible.builtin.copy:
+        dest: "{{ smoke_dir }}/marker"
+        content: zaephor.drivers integration smoke
+        mode: "0644"

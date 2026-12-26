@@ -1,0 +1,45 @@
+---
+# Run every hook with: pre-commit run --all-files
+# Hook revisions and additional_dependencies pin the same versions as
+# requirements.txt. Dependabot could bump the revisions here through its
+# pre-commit ecosystem, but they are bumped by hand with requirements.txt:
+# a pip-only and a pre-commit-only PR for one tool version would each fail
+# the drift check in tests/unit/test_collection_metadata.py until the other
+# merged.
+repos:
+  - repo: https://github.com/adrienverge/yamllint
+    # yamllint v1.38.0, the version pinned in requirements.txt.
+    rev: v1.38.0
+    hooks:
+      - id: yamllint
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    # ruff v0.17.8, the version pinned in requirements.txt.
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--no-fix]
+
+  - repo: https://github.com/ansible/ansible-lint
+    # ansible-lint v26.11.1, the version pinned in requirements.txt.
+    rev: v26.11.1
+    hooks:
+      - id: ansible-lint
+        # Override upstream's floating ansible-core with the pinned one from
+        # requirements.txt, as the upstream hook file itself instructs.
+        additional_dependencies: ["ansible-core==2.21.7"]
+        # Use the default interpreter instead of upstream's python3.14.
+        language_version: python3
+
+  - repo: https://github.com/rhysd/actionlint
+    # actionlint v1.7.12, also pinned by the download step of the CI lint
+    # job. The golang hook builds the pinned release from source, so `rev`
+    # pins the tool version instead of trusting whatever binary is on
+    # PATH; building it needs a Go toolchain, which GitHub runners have
+    # preinstalled.
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+        # Disable the optional shellcheck and pyflakes integrations so the
+        # hook behaves identically no matter what else is on PATH.
+        args: ["-shellcheck=", "-pyflakes="]

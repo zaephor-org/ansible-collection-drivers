@@ -1,0 +1,41 @@
+---
+namespace: zaephor
+name: drivers
+version: 0.1.0
+readme: README.md
+authors:
+  - zaephor-org
+description: Ansible content providing hardware and platform drivers.
+license:
+  - MIT
+license_file: LICENSE
+tags:
+  - drivers
+  - hardware
+  - linux
+repository: https://github.com/zaephor-org/ansible-collection-drivers
+homepage: https://github.com/zaephor-org/ansible-collection-drivers
+issues: https://github.com/zaephor-org/ansible-collection-drivers/issues
+# Development-only content stays out of the built artifact.
+build_ignore:
+  - .ansible
+  - .github
+  - .ansible-lint
+  - .gitignore
+  - .nox
+  - .pre-commit-config.yaml
+  - .pytest_cache
+  - .ruff_cache
+  - .venv
+  - .yamllint
+  - bin
+  - __pycache__
+  - SECURITY.md
+  - dist
+  - docs
+  - molecule
+  - pyproject.toml
+  - requirements.txt
+  - tests
+# Empty for now; any entry added later must carry its reason in the readme.
+dependencies: {}

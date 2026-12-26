@@ -1,0 +1,11 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    # Replace with ansible.builtin.assert tasks for the role's end state.
+    - name: Skip reason - no role end state is verified in this scenario yet
+      ansible.builtin.debug:
+        msg: >-
+          No role was tested, so no end state was verified. Replace this
+          task with the scenario assertions.

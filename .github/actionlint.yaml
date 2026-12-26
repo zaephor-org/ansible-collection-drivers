@@ -1,0 +1,5 @@
+---
+# actionlint configuration: https://actionlint.io/docs/config/
+# Only GitHub-hosted runners are used, so no extra machine labels exist.
+self-hosted-runner:
+  labels: []

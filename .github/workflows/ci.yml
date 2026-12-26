@@ -1,0 +1,189 @@
+---
+# CI for the zaephor.drivers collection: lint, test, build and install-smoke.
+# Pip tools come from requirements.txt (exact pins). Actions are pinned to
+# commit SHAs with the tags they resolve to in trailing comments; dependabot
+# proposes the updates for both.
+name: ci
+
+"on":
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install the pinned lint tools
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      # actionlint ships no wheel: download the pinned release tarball
+      # outside the checkout, verify the published checksum before
+      # extracting it (no `curl | bash`), and put its directory on PATH.
+      - name: Install actionlint 1.7.12
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          # sha256 of actionlint_1.7.12_linux_amd64.tar.gz, from
+          # actionlint_1.7.12_checksums.txt in the v1.7.12 release.
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          dir="${RUNNER_TEMP}/actionlint"
+          mkdir -p "${dir}"
+          base="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}"
+          curl -fsSL -o "${dir}/actionlint.tar.gz" \
+            "${base}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          printf '%s  %s\n' "${ACTIONLINT_SHA256}" "${dir}/actionlint.tar.gz" |
+            sha256sum --check --strict -
+          tar -xzf "${dir}/actionlint.tar.gz" -C "${dir}" actionlint
+          echo "${dir}" >> "${GITHUB_PATH}"
+
+      # The pre-commit actionlint hook builds the same pinned release from
+      # source; a Go toolchain is preinstalled on the runner.
+      - name: yamllint
+        run: yamllint .
+
+      - name: ruff
+        run: ruff check .
+
+      - name: ansible-lint
+        run: ansible-lint
+
+      - name: actionlint
+        run: actionlint -color
+
+      - name: antsibull-changelog lint
+        run: antsibull-changelog lint
+
+      - name: pre-commit (all hooks)
+        run: pre-commit run --all-files
+
+  test:
+    name: Test (ansible-core ${{ matrix.ansible-core }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The current and the previous ansible-core release, as declared in
+        # meta/runtime.yml's requires_ansible floor.
+        ansible-core: ["2.22.1", "2.21.7"]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install the pinned test tools
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Switch to ansible-core ${{ matrix.ansible-core }}
+        run: python -m pip install --disable-pip-version-check "ansible-core==${{ matrix.ansible-core }}"
+
+      - name: Unit tests
+        run: pytest -ra
+
+      # Skips with their reasons are printed by -ra, so CI shows why the
+      # smoke did not run instead of passing silently.
+      - name: Integration smoke
+        run: pytest tests/integration -ra
+
+      - name: Molecule scaffold
+        run: molecule test
+
+      - name: ansible-test sanity
+        run: tests/run-sanity.sh
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install ansible-core 2.22.1
+        run: python -m pip install --disable-pip-version-check "ansible-core==2.22.1"
+
+      # Proves galaxy.yml: a malformed file fails the job.
+      - name: Build the collection
+        run: ansible-galaxy collection build --output-path dist
+
+      - name: Upload the collection tarball
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: collection
+          path: dist/*.tar.gz
+
+  install-smoke:
+    name: Install smoke
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install ansible-core 2.22.1
+        run: python -m pip install --disable-pip-version-check "ansible-core==2.22.1"
+
+      - name: Download the built collection
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: collection
+          path: dist
+
+      - name: Install the tarball into a clean directory and import it
+        run: |
+          smoke_dir="$(mktemp -d)"
+          export ANSIBLE_COLLECTIONS_PATH="${smoke_dir}"
+          # The version the artifact must carry is whatever galaxy.yml in
+          # this commit declares; a release bumps it, so nothing here is
+          # hardcoded.
+          expected="$(python3 -c '
+          import re
+          match = re.search(r"^version:[ ]*(\S+)$", open("galaxy.yml", encoding="utf-8").read(), re.MULTILINE)
+          assert match, "galaxy.yml declares no version"
+          print(match.group(1))
+          ')"
+          ansible-galaxy collection install dist/zaephor-drivers-*.tar.gz --collections-path "${smoke_dir}"
+          # ansible-doc -l exits 1 unless the collection resolves through
+          # ansible's collection loader, which imports the installed package
+          # together with its meta/runtime.yml: an absent or unloadable
+          # collection, or one whose requires_ansible the running ansible-core
+          # does not satisfy, fails here even while it has no plugins to list.
+          ansible-doc -l zaephor.drivers
+          # Both checks below only read the installed metadata.
+          ansible-galaxy collection list --format json |
+            jq -e --arg expected "${expected}" '[.[].["zaephor.drivers"].version] | any(. == $expected)'
+          jq -e --arg expected "${expected}" '.collection_info.version == $expected' \
+            "${smoke_dir}/ansible_collections/zaephor/drivers/MANIFEST.json"

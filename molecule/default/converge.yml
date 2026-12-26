@@ -1,0 +1,13 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: false
+  tasks:
+    # Replace with the role under test, e.g.
+    #   ansible.builtin.import_role:
+    #     name: zaephor.drivers.<role>
+    - name: Skip reason - no role is under test in this scenario yet
+      ansible.builtin.debug:
+        msg: >-
+          No role was tested: the scenario converged with nothing to apply.
+          Replace this task with the role the scenario converges.

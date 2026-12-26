@@ -1,0 +1,33 @@
+---
+# yamllint configuration: https://yamllint.readthedocs.io/
+# ansible-lint lints with its own bundled yamllint settings, so the rules
+# both tools share (line length above all) must stay identical here.
+extends: default
+
+rules:
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation: false
+  # changelogs/config.yaml and the fragments deliberately omit the marker.
+  document-start: false
+  # ansible-lint enforces the same limit through its yaml[line-length] rule.
+  line-length:
+    max: 160
+  # Ansible YAML uses unquoted booleans freely and CI workflows key on `on`.
+  truthy: false
+  # The values ansible-lint requires from a shared yamllint configuration.
+  braces:
+    max-spaces-inside: 1
+  octal-values:
+    forbid-implicit-octal: true
+    forbid-explicit-octal: true
+
+ignore: |
+  .git/
+  .ansible/
+  .nox/
+  .pytest_cache/
+  .ruff_cache/
+  .venv/
+  dist/
+  tests/output/

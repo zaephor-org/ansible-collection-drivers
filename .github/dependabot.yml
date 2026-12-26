@@ -1,0 +1,26 @@
+---
+version: 2
+updates:
+  # Bumps for the pinned actions in .github/workflows/.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  # Bumps for requirements.txt only. Dependabot's pre-commit ecosystem could
+  # bump .pre-commit-config.yaml too, but the hook revisions stay hand-bumped
+  # to match requirements.txt: a pip-only and a pre-commit-only PR for one
+  # tool version would each trip tests/unit/test_collection_metadata.py's
+  # drift check until the other merged. The actionlint release (version and
+  # checksum) the CI lint job downloads is also bumped by hand.
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # ansible-core stays on 2.21.x: 2.22.x needs Python >= 3.13, and this
+      # file also defines the local development environment. Patch updates
+      # are still proposed.
+      - dependency-name: ansible-core
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
