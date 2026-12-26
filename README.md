@@ -20,10 +20,9 @@ Galaxy, and no Galaxy publish exists.
 $ ansible-galaxy collection install "git+https://github.com/zaephor-org/ansible-collection-drivers.git,main"
 ```
 
-No version tag exists yet (see [Changelog and
-releases](#changelog-and-releases)); install any branch or commit ref
-with the same `,<ref>` syntax. Once the release workflow starts
-tagging, `vX.Y.Z` refs install the same way.
+Tags are created by the release pipeline (see
+[Changelog and releases](#changelog-and-releases)); install any branch
+or commit ref with the same `,<ref>` syntax.
 
 ## Usage
 
@@ -103,11 +102,35 @@ and the assembled outputs (`changelogs/changelog.yaml`,
 `CHANGELOG.rst`). Lint the fragments against the config with
 `antsibull-changelog lint`.
 
-Releases are pending: the release workflow that will assemble the
-fragments into the changelog, bump `version` in `galaxy.yml`, and tag
-`vX.Y.Z` is follow-up work (issue #2) and is not in this repository
-yet. Git stays the only distribution path; the collection is never
-published to Galaxy.
+The release cycle is automated; approving and merging one pull request
+is the only human action in it. Merges to the default branch make the
+release workflow keep exactly one open release pull request (branch
+`release/next`) that bumps `version` in `galaxy.yml` and assembles
+`changelogs/changelog.yaml` and `CHANGELOG.rst` from the fragments in
+`changelogs/fragments/` with `antsibull-changelog release`. The next
+version follows the fragments since the last tag: `major_changes` or
+`breaking_changes` bumps the major version, `minor_changes` the minor
+version, and anything else the patch version; with no tag yet the first
+release is the version `galaxy.yml` declares.
+
+Merging that pull request is the release: the workflow tags `vX.Y.Z` on
+the merge commit, builds the collection artifact with
+`ansible-galaxy collection build`, and publishes a GitHub release whose
+notes are the `vX.Y.Z` changelog section and whose asset is the built
+tarball. Galaxy is not a distribution path; git install stays the only
+one.
+
+CI does not run automatically on the release pull request: it is opened
+and updated with the repository's default `GITHUB_TOKEN`, so the `ci.yml`
+runs it creates start in an approval-required state and a maintainer can
+start them with "Approve workflows to run". No secret-backed token is
+used; the release gate is the review and merge of the pull request
+itself.
+
+One-time repository setup: enable "Allow GitHub Actions to create and
+approve pull requests" under Settings → Actions → General → Workflow
+permissions, so the workflow can open the release pull request with
+`GITHUB_TOKEN`.
 
 ## Security
 
