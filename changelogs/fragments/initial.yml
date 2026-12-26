@@ -1,5 +1,0 @@
----
-minor_changes:
-  - Initial scaffold of the zaephor.drivers collection - directory layout,
-    collection metadata and documentation. No plugins or roles are
-    distributed yet.
