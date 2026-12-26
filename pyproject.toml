@@ -1,0 +1,16 @@
+# Repository tool configuration. The lint tool sections (ruff) land with the
+# lint setup; pytest lives here so a bare `pytest` run collects the unit
+# suite, while the integration suite is invoked explicitly with
+# `pytest tests/integration`.
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+
+# ruff's line length mirrors the pep8 check in ansible-test sanity (160), so
+# both tools accept the same python files. The select adds the pycodestyle
+# rules that enforce that limit and trailing whitespace; the rest stays at
+# ruff's defaults.
+[tool.ruff]
+line-length = 160
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]

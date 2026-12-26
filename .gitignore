@@ -1,0 +1,19 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Tool environments and caches
+.nox/
+.venv/
+.pytest_cache/
+.ruff_cache/
+# ansible-lint and ansible-compat stage the collection under .ansible/
+.ansible/
+# A locally installed actionlint binary (CI installs it outside the tree)
+bin/
+
+# Build artifacts
+dist/
+
+# ansible-test results
+tests/output/

@@ -1,0 +1,24 @@
+---
+# ansible-lint configuration: https://ansible.readthedocs.io/projects/lint/
+# Everything stays at the defaults; only the tool caches and output
+# directories that must never be linted are excluded.
+exclude_paths:
+  - .git
+  - .nox
+  - .pytest_cache
+  - .ruff_cache
+  - .venv
+  - dist
+  - tests/output
+
+skip_list:
+  # The changelog outputs (changelogs/changelog.yaml and CHANGELOG.rst) are
+  # assembled from changelogs/fragments/ by the release pipeline, so the
+  # scaffold intentionally carries no assembled changelog yet.
+  - galaxy[no-changelog]
+  # ansible-lint's supported-version list lags ansible-core: 2.21 and 2.22
+  # are supported releases but absent from it. The skip loses only
+  # ansible-lint's range check; ansible-test sanity's runtime-metadata test
+  # accepts any string, so the shape of the version is pinned by
+  # tests/unit/test_collection_metadata.py.
+  - meta-runtime[unsupported-version]

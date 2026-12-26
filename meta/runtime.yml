@@ -1,0 +1,4 @@
+---
+# Minimum ansible-core for consumers; the CI matrix in
+# .github/workflows/ci.yml tests the current and the previous release above it.
+requires_ansible: ">=2.21.0"
