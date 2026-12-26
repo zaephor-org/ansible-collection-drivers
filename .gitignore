@@ -11,6 +11,10 @@ __pycache__/
 .ansible/
 # A locally installed actionlint binary (CI installs it outside the tree)
 bin/
+# antsibull-changelog's plugin discovery cache; the upstream documentation
+# keeps it out of source control, so the release branch's `git add changelogs`
+# leaves it out
+changelogs/.plugin-cache.yaml
 
 # Build artifacts
 dist/
