@@ -187,3 +187,28 @@ jobs:
             jq -e --arg expected "${expected}" '[.[].["zaephor.drivers"].version] | any(. == $expected)'
           jq -e --arg expected "${expected}" '.collection_info.version == $expected' \
             "${smoke_dir}/ansible_collections/zaephor/drivers/MANIFEST.json"
+
+  # Required-check fan-in: fails when any covered job is not `success`,
+  # including skipped and cancelled. `if: always()` keeps it reporting on
+  # red runs instead of being skipped. The repository owner makes `Gate`
+  # the required check on the default branch; nothing here sets that.
+  gate:
+    name: Gate
+    needs: [lint, test, build, install-smoke]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Passes through `env` so bash never re-parses the JSON array of
+      # `needs` results; inline `${{ }}` in `run:` loses its quotes.
+      - name: Assert every covered job succeeded
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          results="${RESULTS}"
+          printf 'Covered job results: %s\n' "${results}"
+          jq -e 'all(. == "success")' <<<"${results}" >/dev/null ||
+            {
+              printf 'One or more covered jobs did not succeed.\n' >&2
+              exit 1
+            }
